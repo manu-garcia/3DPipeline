@@ -1,0 +1,2 @@
++ MAYAVERSION:2027 loomeit 0.1.0 .
+PYTHONPATH +:= src
