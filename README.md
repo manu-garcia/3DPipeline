@@ -61,23 +61,95 @@ shaders.reset_shaders(["|pCube1", "|grp"])    # explicit meshes/transforms/group
 shaders.reset_shaders([])                     # explicit empty list: no-op
 ```
 
+### Finding `mayapy` & Adding it to Windows `PATH`
+
+Maya's Python interpreter (`mayapy.exe`) is not added to the Windows `PATH` during installation. You can either call it using its full path or add Maya's `bin` folder to your environment variables.
+
+#### 1. Find your `mayapy.exe` path
+By default on Windows, `mayapy.exe` is located inside your Maya installation's `bin` directory:
+
+```text
+C:\Program Files\Autodesk\Maya2027\bin\mayapy.exe
+```
+
+You can quickly locate all installed versions on your machine by running this command in **PowerShell**:
+
+```powershell
+Get-ChildItem "C:\Program Files\Autodesk\Maya*\bin\mayapy.exe"
+```
+
+#### 2. Option A: Add `mayapy` to your User `PATH` (Recommended for single-Maya setups)
+1. Press the **Windows Key**, search for **`env`**, and select **"Edit environment variables for your account"**.
+2. Under **User variables**, select **`Path`** and click **Edit...**
+3. Click **New** and paste the path to your Maya `bin` folder (for example, `C:\Program Files\Autodesk\Maya2027\bin`).
+4. Click **OK** to save and **restart your terminal** so the new `PATH` takes effect.
+
+You can now run `mayapy` directly from any terminal:
+
+Get the current Maya version
+```powershell
+mayapy -c "import maya.standalone, maya.cmds as cmds; maya.standalone.initialize(); print(cmds.about(version=True))"
+```
+
+#### 3. Option B: Session Alias (Recommended if you use multiple Maya versions)
+If you switch between different Maya versions, avoid hardcoding one in your global `PATH` and instead create a temporary alias in your PowerShell session:
+
+```powershell
+Set-Alias mayapy "C:\Program Files\Autodesk\Maya2027\bin\mayapy.exe"
+```
+### Running `pytest` (Or other modules) with `mayapy`
+
+`mayapy` uses its own isolated Python environment and **will not** automatically detect packages (like `pytest`) installed inside your local `.venv`. To run `tests/maya`, choose one of the following options:
+
+* **Option 1: Install `pytest` directly into `mayapy`**
+  ```powershell
+  mayapy -m pip install pytest
+  mayapy -m pytest tests/maya_integration -rs
+  ```
+
+* **Option 2: Reuse `.venv` packages temporarily via `PYTHONPATH` (Preferred for a quick test)**
+  ```powershell
+  \$env:PYTHONPATH = ".venv\Lib\site-packages"
+  mayapy -m pytest tests/maya_integration -rs
+  ```
+
+## Setup (Optional — for CLI & Testing)
+
+`loomeit` requires **zero installation** when imported inside Maya or run via `mayapy` (just ensure `src/` is on your `PYTHONPATH`, as explained above).
+
+To run pure-Python tests (`pytest`), linting (`ruff`), or the standalone `loomeit-batch` CLI outside of Maya without polluting your system Python, install [uv](https://astral.sh):
+
+https://docs.astral.sh/uv/getting-started/installation/#installation-methods
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Once `uv` is installed, sync the project's isolated `.venv` and dev tools:
+
+```bash
+uv sync --all-extras
+```
+
 ## Headless / batch
 
 ```bash
+# Process and save scenes (requires Maya's Python interpreter):
 mayapy -m loomeit.pipeline.cli --root /studio/assets --operation reset_shaders --save --report report.json
-# list the scenes that would be processed (no Maya needed):
-python -m loomeit.pipeline.cli --root /studio/assets --operation reset_shaders --dry-run
-```
 
-Exit code is non-zero if any scene failed. Install with `pip install -e .[dev]` to get the
-`loomeit-batch` command.
+# List scenes that would be processed (no Maya needed):
+uv run loomeit-batch --root /studio/assets --operation reset_shaders --dry-run
+```
 
 ## Tests
 
 ```bash
-pip install -e .[dev]
-pytest                     # pure-Python tests (fake maya.cmds, architecture rules)
-mayapy -m pytest tests/maya   # integration tests (need Maya 2027)
+# Pure-Python unit tests (fake maya.cmds, architecture rules):
+uv run pytest
+
+# Integration tests (requires Maya 2027):
+mayapy -m pytest tests/maya_integration -rs
 ```
 
 ## Adding a new operation
