@@ -7,13 +7,14 @@ name = "loomeit"
 version = "0.1.0"
 description = "Studio-grade, headless-first Python pipeline framework for DCC automation (LMT)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = []
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
+loomeit = "loomeit.cli:main"
 loomeit-batch = "loomeit.pipeline.cli:main"
 
 [tool.setuptools.packages.find]
@@ -25,7 +26,9 @@ loomeit = ["py.typed"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# importlib mode: never inserts test dirs into sys.path, so nothing can shadow `maya`.
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"

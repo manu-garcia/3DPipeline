@@ -1,0 +1,36 @@
+# Project Pipeline Configuration
+
+[run]
+name = "cyber_alley_nightly"
+
+[project]
+# Relative paths are resolved against the folder containing this file.
+root_dir = "assets"
+
+# Step 1: Convert Maya scenes from the default 'master' folder to USD
+[[tasks]]
+name = "Convert Master Assets to USD"
+action = "convert"
+# input_dir omitted -> defaults to "master"
+output_dir = "usd"
+input_extensions = ["ma", "mb"]
+output_extension = "usd"
+recursive = true
+
+[tasks.options]
+export_uvs = true
+subdivision = "none"
+
+# Step 2: Convert USD files into Blender lighting scenes
+[[tasks]]
+name = "Convert USD to Blender Lighting Scenes"
+action = "convert"
+input_dir = "usd"
+output_dir = "blender"
+input_extensions = ["usd", "usdc"]
+output_extension = "blend"
+recursive = true
+
+[tasks.options]
+fix_scale = false
+render_engine = "CYCLES"
